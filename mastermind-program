@@ -1,0 +1,325 @@
+import random
+import math
+import pygame
+pygame.init()
+
+# Below is setting colours
+RED = (255,0,0)
+ORANGE = (255,128,0)
+YELLOW = (255,255,0)
+GREEN = (0,255,0)
+BLUE = (0,0,255)
+PURPLE = (127,0,255)
+BLACK = (0,2,5) # Looks better instead of (0,0,0)
+WHITE = (255,255,255)
+WOODBROWN = (82,40,16)
+BLACKBOARD = (0,102,0)
+SKYBLUE = (171,208,255) # For replay screen
+
+# Below is setting up the screen size and screen
+SIZE = (1200,600)
+screen = pygame.display.set_mode(SIZE)
+
+# Below is set the game on and basic things such as the replay screen is not on and this is the first guess
+game = 1
+count = 1
+replayScreen = 0
+
+# Below is to set up the fonts
+fontGame = pygame.font.SysFont("Times New Roman",30)
+fontGameWhite = pygame.font.SysFont("Times New Roman",20)
+
+# Below is for less lagging experience, start the clock
+myClock = pygame.time.Clock()
+
+# Below is the code that was copied from Mr. K's code to find the circle place. Mastermind should be squares next time
+def circleDistance(x1, y1, x2, y2):
+    return math.sqrt((x1 - x2)** 2 + (y1 - y2)** 2)
+
+# Below is the high blackboard that shows their guess
+def background(screen):
+    pygame.draw.rect(screen,BLACKBOARD,(0,0,950,200))
+    pygame.draw.rect(screen,WOODBROWN,(0,0,950,200),10)
+    pygame.draw.circle(screen, WHITE, (250, 100), 50) # fill in circle
+    pygame.draw.circle(screen, WHITE, (400, 100), 50)
+    pygame.draw.circle(screen, WHITE, (550, 100), 50)
+    pygame.draw.circle(screen, WHITE, (700, 100), 50)
+
+    pygame.draw.circle(screen,BLACK,(250,100),50,10) # Black line around circle to look good
+    pygame.draw.circle(screen,BLACK,(400,100),50,10)
+    pygame.draw.circle(screen, BLACK, (550, 100), 50,10)
+    pygame.draw.circle(screen, BLACK, (700, 100), 50, 10)
+    pygame.display.flip()
+background(screen)
+
+# Below is the buttons of submit and quit (Quit because it is more symmetrical)
+def submitButton(screen):
+    pygame.draw.rect(screen, (153,255,51), (775,500,150,75)) # submit button
+    sendButton = fontGameWhite.render("SUBMIT", 1, BLACK)
+    screen.blit(sendButton, (810, 525))
+    pygame.draw.rect(screen, (255, 51, 51), (25, 500, 150, 75)) # quit game button
+    sendButton = fontGameWhite.render("QUIT", 1, BLACK)
+    screen.blit(sendButton, (75, 525))
+    pygame.display.flip()
+
+# Below is for the lower part where user choose colours
+def colourChoiceBoard(screen):
+    pygame.draw.rect(screen, WHITE, (0,200,950,400))
+    pygame.draw.circle(screen, RED, (100, 300), 50)  # colour choices
+    pygame.draw.circle(screen, ORANGE, (250, 300), 50)
+    pygame.draw.circle(screen, YELLOW, (400, 300), 50)
+    pygame.draw.circle(screen, GREEN, (550, 300), 50)
+    pygame.draw.circle(screen, BLUE, (700, 300), 50)
+    pygame.draw.circle(screen, PURPLE, (850, 300), 50)
+
+    welcomeText = fontGame.render("Welcome to Mastermind, prove that you have the superior brain in the class!", 1,BLACK)
+    screen.blit(welcomeText, (20, 200, 400, 100))
+    guessText = fontGame.render("Guess #%i" % count, 1, BLACK)
+    screen.blit(guessText, (425, 500, 400, 100))
+    submitButton(screen)
+    pygame.display.flip()
+colourChoiceBoard(screen)
+# Below is the replay button screen
+def replayButton(screen): # replay or quit buttons
+    pygame.draw.rect(screen, SKYBLUE, (0,100,950,350))
+    replayText = fontGame.render("Do you want to play again?", 1, BLACK)
+    screen.blit(replayText, (300, 150, 250, 100))
+
+    pygame.draw.rect(screen,GREEN, (150,300,250,100)) # green button
+    replayTextYes = fontGame.render("Yes", 1,BLACK)
+    screen.blit(replayTextYes, (250, 325, 250, 100))
+
+    pygame.draw.rect(screen,RED, (550,300,250,100)) # red button
+    replayTextNo = fontGame.render("No", 1,BLACK)
+    screen.blit(replayTextNo, (660, 325, 250, 100))
+    pygame.display.flip()
+
+# Below is the past guess board
+def pastGuess(screen): # The board for the past guesses
+    pygame.draw.rect(screen, (24, 75, 11), (950, 0, 250, 600))
+    pygame.draw.rect(screen, (54, 30, 2), (950, 0, 250, 600), 10)
+    pastGuessText = fontGameWhite.render("Past Guesses", 1, WHITE)
+    screen.blit(pastGuessText, (1025, 30))
+    pygame.display.flip()
+pastGuess(screen)
+
+# Below is making sure the selected circle is only one, makes visual better
+def blackCircle(screen):
+    pygame.draw.circle(screen, BLACK, (250, 100), 50, 10) # on the blackboard screen
+    pygame.draw.circle(screen, BLACK, (400, 100), 50, 10)
+    pygame.draw.circle(screen, BLACK, (550, 100), 50, 10)
+    pygame.draw.circle(screen, BLACK, (700, 100), 50, 10)
+    pygame.display.flip()
+
+# Below is the main loop, where everything also resets for a new game
+while True: # start, main loop
+    myClock.tick(60)
+    colours = ["R","O","Y","G","B","P"] # all colours
+    answer = ""  # reset answer
+    count = 1 # reset count
+    circleX = 250  # start x in 250 for the guessing circles
+    guessLocation = 250
+    response = ["", "", "", ""] # reset user guesses, organized slots
+    selectedIndex = 0  # make track of which circle selected
+    pastGuesses = []  # for all past guesses and reset each game
+    COLOUR = WHITE # guess circles are empty
+    submit = False # user did not submit, reset
+    yPlace = 80 # reset
+    if game == 1: # So that it does not keep doing when in replay screen
+        for i in range(4): # Choose 4 letters, could also do shuffle...
+            choice = random.choice(colours)
+            answer += choice
+            colours.remove(choice)
+        #print(answer) # remove this later
+
+    # Below is the game code
+    while game == 1: # game match
+        index = 0
+        right = 0
+        wrong = 0
+        letter = ""
+
+        # Below is getting inputs
+        for evnt in pygame.event.get(): # Get mouse inputs...
+            if evnt.type == pygame.QUIT: # if they leave, they may
+                pygame.quit()
+            if evnt.type == pygame.MOUSEBUTTONDOWN:
+                mx, my = evnt.pos
+                clicked = False
+
+                # Below is for checking if they clicked on quit or submit
+                if mx >= 25 and mx <= 175 and my >= 500 and my <= 575:
+                    pygame.quit() # exit when they click on quit button
+                if mx >= 775 and mx <= 925 and my >= 500 and my <= 575:
+                    submit = True # If person click on submit button
+                if circleDistance(mx, my, 100, 300) < 50: # Check if they  clicked on red circle etc
+                    COLOUR = RED
+                    letter = "R"
+                    clicked = True
+
+                elif circleDistance(mx, my, 250, 300)<50:
+                    COLOUR = ORANGE
+                    clicked = True
+                    letter = "O"
+
+                elif circleDistance(mx, my, 400, 300)<50:
+                    COLOUR = YELLOW
+                    clicked = True
+                    letter = "Y"
+
+                elif circleDistance(mx, my, 550, 300)<50:
+                    COLOUR = GREEN
+                    clicked = True
+                    letter = "G"
+
+                elif circleDistance(mx, my, 700, 300)<50:
+                    COLOUR = BLUE
+                    clicked = True
+                    letter = "B"
+
+                elif circleDistance(mx, my, 850, 300)<50:
+                    COLOUR = PURPLE
+                    clicked = True
+                    letter = "P"
+
+                # Below check if they are changing circle
+                if circleDistance(mx, my,250,100)< 50: # check for any changes before submitting part
+                    selectedIndex = 0 # 1st
+                    guessLocation = 250
+
+                elif circleDistance(mx, my,400,100)< 50:
+                    selectedIndex = 1 #2nd etc... index for the guess
+                    guessLocation = 400
+
+                elif circleDistance(mx, my,550,100)< 50:
+                    selectedIndex = 2
+                    guessLocation = 550
+
+
+                elif circleDistance(mx, my,700,100)< 50:
+                    selectedIndex = 3
+                    guessLocation = 700
+
+                # Below is to show which circle was clicked
+                blackCircle(screen)
+                pygame.draw.circle(screen, GREEN, (250 + 150 * selectedIndex, 100), 50, 5)
+                pygame.display.flip()
+
+                # Below is to check if they clicked
+                if clicked == True and selectedIndex < 4: # check for click AND within the 4 circles
+                    response[selectedIndex] = letter # make it the one chosen
+                    colourChoiceBoard(screen)
+                    background(screen)
+
+                    # Below draw the current selected colour
+                    for i in range(4):
+                        coloured = WHITE
+                        if response[i] == "R":
+                            coloured = RED
+                        elif response[i] == "O":
+                            coloured = ORANGE
+                        elif response[i] == "Y":
+                            coloured = YELLOW
+                        elif response[i] == "G":
+                            coloured = GREEN
+                        elif response[i] == "B":
+                            coloured = BLUE
+                        elif response[i] == "P":
+                            coloured = PURPLE
+                        if response[i] != "": # if the circle was not empty and have an input
+                            pygame.draw.circle(screen, coloured, (250 + i*150, 100), 40)
+                    pygame.draw.circle(screen, GREEN, (250 + selectedIndex*150, 100), 50,5)  # with the index, show which circle selected
+                    pygame.display.flip()
+
+        # Below check if they submitted
+        if submit == True: # when they click submit
+            responseString = response[0]+response[1]+response[2]+response[3]  #Make response to string FINALY WORKS, I won't play mastermind again >:[
+
+            # Below if they got it right
+            if responseString == answer:
+                colourChoiceBoard(screen)
+                correctText = fontGame.render("You are correct!", 1,BLACK)
+                screen.blit(correctText, (375, 450, 400, 100))
+                pygame.display.flip()
+                pygame.time.wait(3000)
+                game = 0
+                replayScreen = 1
+
+            # Below check right and wrongs
+            if count != 8 and responseString != answer: # SO that it does not display when it runs out of guesses AND does not display when answer is same as user response
+                for r in range(4):  # run through all 4 colours
+                    if response[index] == answer[index]:  # find right
+                        right += 1
+                    for g in range(4):  # find wrong
+                        if response[index] == answer[g]:
+                            wrong += 1
+                            if response[index] == answer[index]:  # filter double
+                                wrong -= 1
+                    index += 1
+                wrongRightText = fontGame.render("You are wrong with %i in the right spot and %i in the wrong spot." % (right, wrong), 1, BLACK)
+                screen.blit(wrongRightText, (100, 400, 400, 100))
+                pastGuesses.append((response[: ], right, wrong)) # save past guesses
+                pastGuess(screen)
+
+                # Below for past guesses
+                currentY = 80 # This is the current row for past guesses
+                for pastResponse, pastRight, pastWrong in pastGuesses: # all of them inside to make the past guess show, a comma works, if they nest, too much and does not work
+                    i = 0
+                    for letter in pastResponse: # check the stored response from the user
+                        colour = WHITE # default is white
+                        if letter == "R":
+                            colour = RED
+                        elif letter == "O":
+                            colour = ORANGE
+                        elif letter == "Y":
+                            colour = YELLOW
+                        elif letter == "G":
+                            colour = GREEN
+                        elif letter == "B":
+                            colour = BLUE
+                        elif letter == "P":
+                            colour = PURPLE
+                        pygame.draw.circle(screen, colour, (990 +i*30, currentY), 10) # adds 30 each time timed by the i so change to next circle
+                        i += 1 # add again, until 4
+                    pastGuessText = fontGameWhite.render("C: %i W: %i"%(pastRight,pastWrong), 1, WHITE) # taken from past guesses, now just on past guess board
+                    screen.blit(pastGuessText, (1110, currentY-10)) # really good placement
+                    currentY += 40 # change to next line for the next guess
+                pygame.display.flip()
+
+            # Below if they run out of guesses
+            if count == 8 and answer != response and game == 1: # if 8 times, they lose
+                colourChoiceBoard(screen)
+                gameOverText = fontGame.render("You are wrong, Game Over. The answer was %s."%answer, 1, RED)
+                screen.blit(gameOverText, (150, 450, 400, 100))
+                pygame.display.flip()
+                pygame.time.wait(3000)
+                game = 0
+                replayScreen = 1
+
+            # Below if user still have guesses, redo all
+            else: # this is for if person still have guesses, resets.
+                response = ["", "", "", ""] # resets the response of the user
+                circleX = 250  # reset to start position
+                background(screen)
+                count += 1
+                submit = False
+
+    # Below after game is finished, ask user if they want to play again
+    if replayScreen == 1: # after game end, ask if they want to play again
+        replayButton(screen)
+
+        for evnt in pygame.event.get(): # get mouse input data etc...
+            if evnt.type == pygame.QUIT:
+                quit()
+            if evnt.type == pygame.MOUSEBUTTONDOWN:
+                mx, my = evnt.pos
+                if mx >= 150 and mx <= 400 and my >= 300 and my <= 400:  # checks if the position is on our start button
+                    colourChoiceBoard(screen)
+                    background(screen)
+                    pastGuess(screen)
+                    game = 1 # game start again
+                    replayScreen = 0 # this screen becomes 0
+                elif mx >= 550 and mx <= 800 and my >= 300 and my <= 400:  # checks if the position is on our start button
+                    replayScreen = 0
+                    pygame.quit() # leave if they say no
+
